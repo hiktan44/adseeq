@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { authenticateApiRequest } from "@/lib/api-key-auth";
 import { executeMcpTool, handleMcpPublicMethod, type McpRpcRequest } from "@/lib/mcp-server";
+import { ortakKapali, ortakKapiDurumu, ortakMcpIstek } from "@/lib/ortak-kapi";
 
 export async function POST(request: Request) {
+  const ortakKapi = ortakKapiDurumu(request);
+  if (ortakKapi === "acik") return ortakMcpIstek(request);
+
   const body = (await request.json().catch(() => null)) as McpRpcRequest | null;
   if (!body || typeof body !== "object" || !body.method) {
     return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC request" } }, { status: 400 });
@@ -15,6 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32601, message: `Method not found: ${body.method}` } }, { status: 404 });
   }
 
+  if (ortakKapi === "kapali") return ortakKapali();
   const auth = await authenticateApiRequest(request, 1);
   if (!auth.ok) return auth.response;
 
